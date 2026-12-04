@@ -1,0 +1,42 @@
+name: AI Test (GitHub Models)
+
+# Manual trigger for testing 
+on:
+  workflow_dispatch:
+    inputs:
+      prompt:
+        description: "Prompt to send to the model"
+        required: true
+        default: "In two sentences, explain what a CI/CD pipeline is."
+
+# Least privilege: read the repo, call GitHub Models.  
+permissions:
+  contents: read
+  models: read
+
+jobs:
+  ask-model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5    
+
+    steps:
+      - name: Call the model
+        id: inference
+        uses: actions/ai-inference@v1
+        with:
+          model: openai/gpt-4.1-mini
+          max-tokens: 300
+          prompt: ${{ inputs.prompt }}
+
+      - name: Show result
+        env:
+          RESPONSE: ${{ steps.inference.outputs.response }}
+        run: |
+          {
+            echo "## Model response"
+            echo
+            echo "$RESPONSE"
+            echo
+            echo "_Runner: ${{ runner.os }} | Repo visibility: ${{ github.event.repository.private && 'private' || 'public' }}_"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "$RESPONSE"
