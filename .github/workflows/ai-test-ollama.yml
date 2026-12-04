@@ -1,0 +1,63 @@
+name: AI Test (Ollama on runner)
+
+# Manual trigger only. No secrets, no external API: a small model runs on the runner itself.
+on:
+  workflow_dispatch:
+    inputs:
+      prompt:
+        description: "Prompt to send to the model"
+        required: true
+        default: "In two sentences, explain what a CI/CD pipeline is."
+      model:
+        description: "Ollama model (small ones only, runner is CPU-only)"
+        required: true
+        default: "qwen2.5:0.5b"
+
+permissions:
+  contents: read
+
+jobs:
+  ask-model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10   # hard cap on billed minutes (private repos)
+
+    steps:
+      # Cache downloaded models so repeat runs skip the pull.
+      - name: Cache Ollama models
+        uses: actions/cache@v4
+        with:
+          path: ~/.ollama
+          key: ollama-${{ inputs.model }}
+
+      - name: Install Ollama
+        run: curl -fsSL https://ollama.com/install.sh | sh
+
+      - name: Start server and pull model
+        env:
+          MODEL: ${{ inputs.model }}
+        run: |
+          nohup ollama serve > ollama.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -s http://127.0.0.1:11434/api/tags > /dev/null && break
+            sleep 1
+          done
+          ollama pull "$MODEL"
+
+      # Inputs go through env + jq, never inlined into the script.
+      - name: Ask the model
+        env:
+          MODEL: ${{ inputs.model }}
+          PROMPT: ${{ inputs.prompt }}
+        run: |
+          RESPONSE=$(jq -n --arg m "$MODEL" --arg p "$PROMPT" \
+              '{model:$m, prompt:$p, stream:false}' \
+            | curl -s http://127.0.0.1:11434/api/generate -d @- \
+            | jq -r '.response')
+          {
+            echo "## Model response (${MODEL})"
+            echo
+            echo "$RESPONSE"
+            echo
+            echo "_Runner: ${{ runner.os }} | Repo: ${{ github.event.repository.private && 'private' || 'public' }}_"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "$RESPONSE"
