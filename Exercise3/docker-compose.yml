@@ -1,0 +1,22 @@
+services:
+  web:
+    image: nginx:alpine
+    volumes:
+      - ./site:/usr/share/nginx/html:ro
+    networks:
+      - mynet
+  hello:
+    build: .
+    networks:
+      - mynet
+  checker:
+    image: alpine:3.20
+    command: sh -c "sleep 3 && wget -qO- http://web"
+    environment:
+      DB_PASSWORD: ${DB_PASSWORD}
+    depends_on:
+      - web
+    networks:
+      - mynet
+networks:
+  mynet: {}
