@@ -109,7 +109,7 @@ Only code that is merged into `main` is "released". Also, PRs (especially from f
 - Failing test pushed → `quality-checks` failed, `docker` **skipped**: https://github.com/EnesWithr/M324_RENES_KAYA/actions/runs/50284190985
 - After the merge, run on `main` with the image pushed: https://github.com/EnesWithr/M324_RENES_KAYA/actions/runs/50284958708
 - Docker Hub tags `latest` and the commit SHA (`1ef6ab10e2a3197a3f02faef151b673e99222ffd`): https://hub.docker.com/r/lemonwithenes/m324-app/tags
-- The log of the main run shows the build, `Login Succeeded`, the two `docker push` commands and `Pushed …`.
+- In the main run the step "Build and push image" builds the image, logs in to Docker Hub and pushes both tags. Both tags are publicly visible on Docker Hub afterwards.
 
 ## Task 4: Pull and run your image
 
