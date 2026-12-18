@@ -74,6 +74,8 @@ A **secret** (`secrets.X`) is stored encrypted, can't be read again after saving
 3. Check Docker Hub for unexpected pushes or changed images and remove anything suspicious.
 4. Remove the token from wherever it leaked (e.g. rewrite the commit, delete the log) and find out how it happened.
 
+This actually happened to me during the exercise: I accidentally pasted my first token into a chat. I deleted it on Docker Hub right away, created a new token and saved only the new one as the `DOCKERHUB_TOKEN` secret.
+
 ## Task 3: Build and push in the workflow
 
 `ci.yml` now runs on `pull_request` **and** `push` to `main`. It has two jobs: `quality-checks` (lint, format, test) and `docker`.
@@ -82,14 +84,14 @@ I verified the SHAs via the GitHub API: the release tag `v7.0.1` of `actions/che
 
 `scripts/docker-publish.sh` (executable, `100755` in Git):
 - `set -euo pipefail` → stops on the first error, on unset variables and on errors inside pipes.
-- Checks `DOCKERHUB_USERNAME`, `EVENT_NAME` and `COMMIT_SHA` and exits with `ERROR: required environment variable '…' is missing or empty`.
+- Checks `DOCKERHUB_USERNAME`, `EVENT_NAME` and `1ef6ab10e2a3197a3f02faef151b673e99222ffd` and exits with `ERROR: required environment variable '…' is missing or empty`.
 - Builds `Exercise2` with the tags `lemonwithenes/m324-app:latest` and `lemonwithenes/m324-app:<commit-sha>`.
 - Only if `EVENT_NAME == push`: checks `DOCKERHUB_TOKEN`, runs `docker login --password-stdin`, pushes both tags, logs out.
 - On a pull request: build only, no login, no push.
 
 **Why `--password-stdin`?** With `--password <token>` the token would be a command-line argument. It could show up in the process list (`ps`), in the shell history and in logs. Through stdin it never appears in the command line, and Docker itself warns against `--password`.
 
-**Local test:** `EVENT_NAME=pull_request COMMIT_SHA=abc bash scripts/docker-publish.sh` without a username fails with
+**Local test:** `EVENT_NAME=pull_request 1ef6ab10e2a3197a3f02faef151b673e99222ffd=abc bash scripts/docker-publish.sh` without a username fails with
 `ERROR: required environment variable 'DOCKERHUB_USERNAME' is missing or empty` (exit code 1), as intended.
 
 **What does `needs` do? What happens if a test fails?**
@@ -105,15 +107,16 @@ Only code that is merged into `main` is "released". Also, PRs (especially from f
 - PR from branch `docker` → `main`: https://github.com/EnesWithr/M324_RENES_KAYA/pull/2 (run: https://github.com/EnesWithr/M324_RENES_KAYA/actions/runs/50284021080)
 - Both jobs run, and the docker job only builds ("image built only, no login and no push").
 - Failing test pushed → `quality-checks` failed, `docker` **skipped**: https://github.com/EnesWithr/M324_RENES_KAYA/actions/runs/50284190985
-- After the merge, run on `main` with the image pushed: MAIN_RUN_LINK
-- Docker Hub tags `latest` and the commit SHA: https://hub.docker.com/r/lemonwithenes/m324-app/tags
+- After the merge, run on `main` with the image pushed: https://github.com/EnesWithr/M324_RENES_KAYA/actions/runs/50284958708
+- Docker Hub tags `latest` and the commit SHA (`1ef6ab10e2a3197a3f02faef151b673e99222ffd`): https://hub.docker.com/r/lemonwithenes/m324-app/tags
+- The log of the main run shows the build, `Login Succeeded`, the two `docker push` commands and `Pushed …`.
 
 ## Task 4: Pull and run your image
 
 ```bash
-docker image rm lemonwithenes/m324-app:COMMIT_SHA   # if it exists locally
-docker pull lemonwithenes/m324-app:COMMIT_SHA
-docker run --rm lemonwithenes/m324-app:COMMIT_SHA
+docker image rm lemonwithenes/m324-app:1ef6ab10e2a3197a3f02faef151b673e99222ffd   # if it exists locally
+docker pull lemonwithenes/m324-app:1ef6ab10e2a3197a3f02faef151b673e99222ffd
+docker run --rm lemonwithenes/m324-app:1ef6ab10e2a3197a3f02faef151b673e99222ffd
 ```
 
 The image is downloaded from Docker Hub, and the container prints the greeting and then a heartbeat line every 5 seconds (stop with Ctrl+C).
