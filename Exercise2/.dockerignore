@@ -1,0 +1,26 @@
+# Dependencies are installed inside the image with npm ci
+node_modules
+npm-debug.log*
+
+# Git and editor files
+.git
+.gitignore
+.vscode
+.idea
+
+# Docker / Compose files are not needed inside the image
+Dockerfile
+.dockerignore
+compose*.yaml
+compose*.yml
+
+# Development-only files (tests, linter and formatter config)
+*.test.js
+eslint.config.js
+.prettierrc*
+.prettierignore
+coverage
+
+# Never send secrets into the build context
+.env
+.env.*
